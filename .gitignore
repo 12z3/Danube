@@ -1,0 +1,28 @@
+# Хранилище на проекта Дунав (11.12.2026). Влизат само кодът, PROGRESS.md, обзорът,
+# коефициентите и служебните отчети. Суровите данни (DanubeHIS, ИАППД, ECMWF, PDF) не се качват
+# заради лиценза на доставчиците и размера. BackUp/ не е нужна - старите версии пази git.
+/*
+!/.gitignore
+!/ОБЗОР_НА_ПРОЕКТА.md
+!/Danube 3/
+!/Danube M4/
+/Danube 3/*
+!/Danube 3/*.py
+/Danube M4/*
+!/Danube M4/*.py
+!/Danube M4/PROGRESS.md
+!/Danube M4/tools/
+!/Danube M4/sluzhebni/
+!/Danube M4/data/
+/Danube M4/data/*
+!/Danube M4/data/kalafat_koef.json
+!/Danube M4/data/meteo/
+/Danube M4/data/meteo/*
+!/Danube M4/data/meteo/*.json
+/Danube M4/sluzhebni/proba_grafiki/
+*.png
+*.pdf
+*.zip
+*.xlsx
+__pycache__/
+.DS_Store
