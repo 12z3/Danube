@@ -2467,7 +2467,13 @@ def main():
     _rk = read_live_cache() if live_ok else {}
     _k0 = koz_now if (live_ok and _plausible_cm(koz_now)) else float("nan")
     _k3 = _rk.get((d_now - dt.timedelta(days=3)).isoformat(), {}).get("koz", float("nan"))
-    reg_d1 = mom[0] * 100.0 if abs(mom[0]) > 1e-9 else 0.0
+    # ПОПРАВКА 12.12.2026 (одобрена): еднодневната промяна е по водомера (днес минус вчера от
+    # кеша), а не по моментума на модела. Моментумът остава само резервен вариант, ако липсва вчера.
+    _k1 = _rk.get((d_now - dt.timedelta(days=1)).isoformat(), {}).get("koz", float("nan"))
+    if _k0 == _k0 and _k1 == _k1:
+        reg_d1 = _k0 - _k1
+    else:
+        reg_d1 = mom[0] * 100.0 if abs(mom[0]) > 1e-9 else 0.0
     reg_d3 = (_k0 - _k3) if (_k0 == _k0 and _k3 == _k3) else float("nan")
     calm_now = (abs(reg_d1) < REG_D1_CM) and not (reg_d3 == reg_d3 and abs(reg_d3) >= REG_D3_CM)
     if not calm_now and vol_now is not None:
