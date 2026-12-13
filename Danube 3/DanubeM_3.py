@@ -2467,6 +2467,13 @@ def main():
     _rk = read_live_cache() if live_ok else {}
     _k0 = koz_now if (live_ok and _plausible_cm(koz_now)) else float("nan")
     _k3 = _rk.get((d_now - dt.timedelta(days=3)).isoformat(), {}).get("koz", float("nan"))
+    # ПОПРАВКА 13.12.2026 (одобрена): ако денят преди 3 дни липсва в кеша (пропуснато пускане),
+    # се попълва по права линия между съседните два дни, както в M4v2. Само за един липсващ ден.
+    if not (_k3 == _k3):
+        _ka = _rk.get((d_now - dt.timedelta(days=4)).isoformat(), {}).get("koz", float("nan"))
+        _kb = _rk.get((d_now - dt.timedelta(days=2)).isoformat(), {}).get("koz", float("nan"))
+        if _ka == _ka and _kb == _kb:
+            _k3 = 0.5 * (_ka + _kb)
     # ПОПРАВКА 12.12.2026 (одобрена): еднодневната промяна е по водомера (днес минус вчера от
     # кеша), а не по моментума на модела. Моментумът остава само резервен вариант, ако липсва вчера.
     _k1 = _rk.get((d_now - dt.timedelta(days=1)).isoformat(), {}).get("koz", float("nan"))
