@@ -106,16 +106,17 @@ def m3_today():
 
 
 # ---------------------------------------------------------------- ядро
-def core_features(L, lb):
+def core_features(L, lb, s_bazias=True):
     f = pd.DataFrame(index=L.index)
     f["dL1"] = L.diff()
     f["dL3"] = L.diff(3) / 3
-    b = lb.reindex(L.index)
-    f["b1"], f["b2"], f["b3"] = b.diff(1), b.diff(2), b.diff(3)
+    if s_bazias:
+        b = lb.reindex(L.index)
+        f["b1"], f["b2"], f["b3"] = b.diff(1), b.diff(2), b.diff(3)
     return f
 
 
-def core_forecast(koz, baz, lag):
+def core_forecast(koz, baz, lag, s_bazias=True):
     """Промяна на котата (см) за h = 10..14 от ядрото. Обучение: Лом 11.2024-12.2025, Базиаш със същото закъснение."""
     bg = pd.read_csv(os.path.join(BASE, "data", "bg_levels.csv"), index_col=0, parse_dates=True).asfreq("D")
     # липсващ ден на Базиаш (например 25.11.2026 при грешка 404 на DanubeHIS): попълва се по права
@@ -123,9 +124,9 @@ def core_forecast(koz, baz, lag):
     lb = np.log(baz).asfreq("D").interpolate(limit=2, limit_area="inside")
     lb = lb.reindex(pd.date_range(lb.index[0], pd.Timestamp(TODAY), freq="D")).shift(lag)
     Ltr = bg.lom.loc["2024-11-18":"2025-12-31"].astype(float)
-    Ftr = core_features(Ltr, lb)
+    Ftr = core_features(Ltr, lb, s_bazias)
     K = koz.asfreq("D")
-    Fk = core_features(K, lb)
+    Fk = core_features(K, lb, s_bazias)
     t = pd.Timestamp(TODAY)
     if t not in Fk.index or pd.isna(K.get(t)):
         return None
@@ -364,9 +365,15 @@ def main():
 
     koz = koz_series()
     koz = koz[koz.index <= pd.Timestamp(TODAY)]
-    core = core_forecast(koz, baz, lag) if lag <= 4 else None
+    # ПОПРАВКА 16.12.2026 (одобрена): при Базиаш по-стар от 4 дни ядрото работи само с тренда на
+    # Козлодуй, без члена за Базиаш (проверка назад 09-12.2026, 74 издавания: дни 7-10 34.4 и 34.4 см,
+    # дни 11-14 55.7 срещу 55.6 см с Базиаш, M3 34.1 и 57.9 см).
+    s_baz = lag <= 4
+    core = core_forecast(koz, baz, lag, s_baz)
     if core is None:
-        print(" [Ядро] Няма достатъчно данни (водомер Козлодуй за днес и 3 дни назад, Базиаш до 4 дни) - M4v1 = M3.")
+        print(" [Ядро] Няма достатъчно данни (водомер Козлодуй за днес и 3 дни назад) - M4v1 = M3.")
+    elif not s_baz:
+        print(" [Ядро] Базиаш е по-стар от 4 дни - ядрото е само по тренда на водомера Козлодуй.")
 
     E0 = m3[0][1] - m3[0][4] / 100.0          # днешната кота, от която тръгва M3
     rows = []
